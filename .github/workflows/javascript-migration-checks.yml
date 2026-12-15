@@ -29,4 +29,6 @@ jobs:
           node --check app/lib/refund-reconciliation.server.js
           node --check app/lib/sync-queue.server.js
       - name: Test session-token encryption compatibility
-        run: npm run test:session-crypto
+        run: |
+          npm run test:session-crypto
+          npm run test:provider-token-crypto
