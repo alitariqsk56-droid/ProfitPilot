@@ -25,7 +25,8 @@
     "test:profit-quality": "node --experimental-strip-types scripts/test-profit-quality.mjs",
     "audit:cloudflare": "node scripts/audit-cloudflare-runtime.mjs",
     "test:load:multi-shop": "k6 run scripts/load-test-multi-shop.js",
-    "test:profit-intelligence": "node --experimental-strip-types scripts/test-profit-intelligence.mjs"
+    "test:profit-intelligence": "node --experimental-strip-types scripts/test-profit-intelligence.mjs",
+    "test:session-crypto": "node scripts/test-session-crypto.mjs"
   },
   "type": "module",
   "engines": {
