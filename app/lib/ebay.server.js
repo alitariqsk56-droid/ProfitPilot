@@ -1,5 +1,5 @@
 import { encryptAes256Gcm, decryptAes256Gcm } from "./server/node-token-crypto.js";
-import prisma from "../db.server";
+import prisma from "../db.server.js";
 
 const DEFAULT_SCOPES = [
   "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly",
