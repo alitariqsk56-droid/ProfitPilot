@@ -29,7 +29,10 @@
     "test:session-crypto": "node scripts/test-session-crypto.mjs",
     "test:provider-token-crypto": "node scripts/test-provider-token-crypto.mjs",
     "test:node-token-crypto": "node scripts/test-node-token-crypto.mjs",
-    "migrate:ebay-js": "node scripts/transpile-typescript-module.mjs app/lib/ebay.server.ts app/lib/ebay.server.js"
+    "migrate:ebay-js": "node scripts/transpile-typescript-module.mjs app/lib/ebay.server.ts app/lib/ebay.server.js",
+    "migrate:profit-js": "node scripts/transpile-typescript-module.mjs app/lib/profit.server.ts app/lib/profit.server.js",
+    "migrate:sync-js": "node scripts/transpile-typescript-module.mjs app/lib/sync-queue.server.ts app/lib/sync-queue.server.js",
+    "migrate:pdf-js": "node scripts/transpile-typescript-module.mjs app/lib/pdf.server.ts app/lib/pdf.server.js"
   },
   "type": "module",
   "engines": {
@@ -92,4 +95,4 @@
       "qs": "^6.16.0"
     }
   }
-}\n
+}
