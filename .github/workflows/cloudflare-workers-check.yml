@@ -7,10 +7,12 @@ on:
   pull_request:
     branches:
       - cloudflare-workers-migration
+  workflow_dispatch:
 
 jobs:
   workers-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -19,7 +21,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Generate Prisma client
         run: npx prisma generate
       - name: Build React Router for Cloudflare
