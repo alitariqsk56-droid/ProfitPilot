@@ -27,7 +27,10 @@ A dedicated branch, `javascript-backend-migration`, is used so the current `main
 - JavaScript crypto and server helper modules are being introduced alongside the TypeScript originals.
 - `scripts/transpile-typescript-module.mjs` provides a repeatable TypeScript-to-JavaScript transpilation step using the project's TypeScript compiler.
 - Run `npm run migrate:ebay-js` in a local checkout after installing dependencies to generate `app/lib/ebay.server.js` from the existing eBay module. This is a conversion aid, not a verification step; inspect the output and run tests before changing imports.
-- The eBay JavaScript module has not yet been generated or activated on the branch.
+- Added `app/lib/ebay.server.js` and `app/lib/ad-platforms.server.js` alongside the TypeScript originals.
+- Switched the eBay OAuth start/callback, eBay dashboard, Ads dashboard, and Ads sync worker routes to import the `.js` modules.
+- The route files themselves remain `.tsx` (TypeScript/JSX); this round switches their backend service imports, not the whole route layer.
+- These changes have not yet passed a full dependency install, build, database validation, or live provider tests.
 
 ## Safety rules
 
