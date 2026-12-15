@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { Form, useActionData, useLoaderData } from "react-router";
 import type { CSSProperties } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { json } from "react-router";
 import prisma from "../db.server";
 
 const require = createRequire(import.meta.url);
@@ -18,16 +17,16 @@ function configured() {
   return Boolean(process.env.SAFEPAY_SECRET_KEY && process.env.SAFEPAY_WEBHOOK_SECRET && process.env.SAFEPAY_CHECKOUT_HOST && plans.foundation.planId && plans.automate.planId && plans.foundation.amount > 0 && plans.automate.amount > 0);
 }
 export async function loader(_args: LoaderFunctionArgs) {
-  return json({ plans, configured: configured(), currency: "USD" });
+  return Response.json({ plans, configured: configured(), currency: "USD" });
 }
 export async function action({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   const email = String(form.get("email") || "").trim().toLowerCase();
   const planCode = String(form.get("plan") || "");
-  if (!/^\S+@\S+\.\S+$/.test(email)) return json({ error: "Enter a valid email address." }, { status: 400 });
-  if (!(planCode in plans)) return json({ error: "Choose a valid plan." }, { status: 400 });
+  if (!/^\S+@\S+\.\S+$/.test(email)) return Response.json({ error: "Enter a valid email address." }, { status: 400 });
+  if (!(planCode in plans)) return Response.json({ error: "Choose a valid plan." }, { status: 400 });
   const plan = plans[planCode as keyof typeof plans];
-  if (!configured()) return json({ error: "Billing is not configured. Add your Safepay recurring plan IDs, credentials and prices to the server environment." }, { status: 503 });
+  if (!configured()) return Response.json({ error: "Billing is not configured. Add your Safepay recurring plan IDs, credentials and prices to the server environment." }, { status: 503 });
 
   const env = environment();
   const apiHost = env === "production" ? "https://api.getsafepay.com" : "https://sandbox.api.getsafepay.com";
@@ -54,7 +53,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     console.error("Safepay subscription checkout setup failed", error);
     await prisma.billingSubscription.updateMany({ where: { reference, status: "PENDING" }, data: { status: "CHECKOUT_ERROR" } });
-    return json({ error: error instanceof Error ? error.message : "Unable to start subscription checkout." }, { status: 502 });
+    return Response.json({ error: error instanceof Error ? error.message : "Unable to start subscription checkout." }, { status: 502 });
   }
 }
 export default function BillingPage() {
