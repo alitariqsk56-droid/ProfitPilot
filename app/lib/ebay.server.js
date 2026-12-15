@@ -21,7 +21,7 @@ export function ebayAuthorizationUrl(state) {
   const params = new URLSearchParams({ client_id: requiredEnv("EBAY_CLIENT_ID"), response_type: "code", redirect_uri: requiredEnv("EBAY_REDIRECT_URI"), scope: process.env.EBAY_SCOPES || DEFAULT_SCOPES, state });
   return `${authBase(environment)}/oauth2/authorize?${params.toString()}`;
 }
-async function tokenRequest(body: URLSearchParams, environment = ebayEnvironment()) {
+async function tokenRequest(body, environment = ebayEnvironment()) {
   const credentials = Buffer.from(`${requiredEnv("EBAY_CLIENT_ID")}:${requiredEnv("EBAY_CLIENT_SECRET")}`).toString("base64");
   const response = await fetch(`${apiBase(environment)}/identity/v1/oauth2/token`, { method: "POST", headers: { Authorization: `Basic ${credentials}`, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body, signal: AbortSignal.timeout(20000) });
   const json = await response.json().catch(() => ({}));
@@ -60,7 +60,7 @@ async function ebayFinanceGet(connection, path) {
   if (!response.ok) { const body = await response.text().catch(() => ""); throw new Error(`eBay Finances API returned ${response.status}: ${body.slice(0, 220)}`); }
   return response.json();
 }
-const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const dateOrNow = (v: unknown) => { const d = new Date(String(v || "")); return Number.isNaN(d.getTime()) ? new Date() : d; };
 export async function syncEbayData(shop) {
   const connection = await prisma.ebayConnection.findUnique({ where: { shop } });
@@ -89,7 +89,7 @@ export async function syncEbayData(shop) {
       if (orders.length < 100 || offset + 100 >= Number(page.total || 0)) break;
     }
     // Inventory API exposes SKU-level inventory. Offer API enriches each SKU with price/title when available.
-    const offersBySku = new Map<string, Record<string, any>>();
+    const offersBySku = new Map();
     for (let offset = 0; offset < 500; offset += 100) {
       const page = await ebayGet(credentials, `/sell/inventory/v1/offer?limit=100&offset=${offset}`);
       for (const offer of page.offers || []) offersBySku.set(String(offer.sku || ""), offer);
@@ -142,7 +142,7 @@ export async function syncEbayData(shop) {
         }
         if (payouts.length < 100 || offset + 100 >= Number(page.total || 0)) break;
       }
-      const funds = await ebayFinanceGet<Record<string, any>>(credentials, `/sell/finances/v1/seller_funds_summary`);
+      const funds = await ebayFinanceGet(credentials, `/sell/finances/v1/seller_funds_summary`);
       await prisma.ebayFundsSummarySnapshot.upsert({ where: { connectionId: connection.id }, create: { connectionId: connection.id, totalFunds: num(funds.totalFunds?.value ?? funds.totalFunds), availableFunds: num(funds.availableFunds?.value ?? funds.availableFunds), processingFunds: num(funds.processingFunds?.value ?? funds.processingFunds), fundsOnHold: num(funds.fundsOnHold?.value ?? funds.fundsOnHold), currency: String(funds.totalFunds?.currency || funds.availableFunds?.currency || connection.currency || "USD"), rawJson: JSON.stringify(funds) }, update: { totalFunds: num(funds.totalFunds?.value ?? funds.totalFunds), availableFunds: num(funds.availableFunds?.value ?? funds.availableFunds), processingFunds: num(funds.processingFunds?.value ?? funds.processingFunds), fundsOnHold: num(funds.fundsOnHold?.value ?? funds.fundsOnHold), currency: String(funds.totalFunds?.currency || funds.availableFunds?.currency || connection.currency || "USD"), rawJson: JSON.stringify(funds), capturedAt: new Date() } });
     } catch (error) { financeError = [financeError, error instanceof Error ? error.message : "Payout/funds sync failed."].filter(Boolean).join("; "); }
     await prisma.ebayConnection.update({ where: { id: connection.id }, data: { lastSyncedAt: new Date(), lastError: financeError, status: "connected" } });
