@@ -28,7 +28,8 @@
     "test:profit-intelligence": "node --experimental-strip-types scripts/test-profit-intelligence.mjs",
     "test:session-crypto": "node scripts/test-session-crypto.mjs",
     "test:provider-token-crypto": "node scripts/test-provider-token-crypto.mjs",
-    "test:node-token-crypto": "node scripts/test-node-token-crypto.mjs"
+    "test:node-token-crypto": "node scripts/test-node-token-crypto.mjs",
+    "migrate:ebay-js": "node scripts/transpile-typescript-module.mjs app/lib/ebay.server.ts app/lib/ebay.server.js"
   },
   "type": "module",
   "engines": {
@@ -91,4 +92,4 @@
       "qs": "^6.16.0"
     }
   }
-}
+}\n
