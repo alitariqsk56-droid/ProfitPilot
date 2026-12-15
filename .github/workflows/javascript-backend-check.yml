@@ -1,0 +1,41 @@
+name: JavaScript backend checks
+
+on:
+  push:
+    branches:
+      - javascript-backend-migration
+  pull_request:
+    branches:
+      - javascript-backend-migration
+
+jobs:
+  javascript-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Check JavaScript syntax
+        run: |
+          node --check app/db.server.js
+          node --check app/shopify.server.js
+          node --check app/lib/ad-platforms.server.js
+          node --check app/lib/ebay.server.js
+          node --check app/lib/profit-intelligence.server.js
+          node --check app/lib/profit-quality.server.js
+          node --check app/lib/refund-reconciliation.server.js
+          node --check app/lib/sync-queue.server.js
+          node --check app/lib/pdf.server.js
+      - name: Test encryption compatibility
+        run: |
+          npm run test:session-crypto
+          npm run test:provider-token-crypto
+          npm run test:node-token-crypto
+      - name: Build application
+        run: npm run build
