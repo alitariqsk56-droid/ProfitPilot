@@ -28,7 +28,10 @@ jobs:
           node --check app/lib/profit-quality.server.js
           node --check app/lib/refund-reconciliation.server.js
           node --check app/lib/sync-queue.server.js
+          node --check app/lib/server/node-token-crypto.js
+          node --check app/lib/ad-platforms.server.js
       - name: Test session-token encryption compatibility
         run: |
           npm run test:session-crypto
           npm run test:provider-token-crypto
+          npm run test:node-token-crypto
