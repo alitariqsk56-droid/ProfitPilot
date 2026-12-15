@@ -8,10 +8,7 @@ type WorkerExecutionContext = {
 
 declare module "react-router" {
   interface AppLoadContext {
-    cloudflare: {
-      env: WorkerEnv;
-      ctx: WorkerExecutionContext;
-    };
+    cloudflare: { env: WorkerEnv; ctx: WorkerExecutionContext };
   }
 }
 
@@ -22,8 +19,6 @@ const requestHandler = createRequestHandler(
 
 export default {
   fetch(request: Request, env: WorkerEnv, ctx: WorkerExecutionContext) {
-    return requestHandler(request, {
-      cloudflare: { env, ctx },
-    });
+    return requestHandler(request, { cloudflare: { env, ctx } });
   },
 };
