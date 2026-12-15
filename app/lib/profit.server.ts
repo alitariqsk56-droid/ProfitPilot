@@ -1,7 +1,7 @@
-import prisma from "../db.server";
-import { reconcileRefunds } from "./refund-reconciliation.server";
-import { assessProfitDataQuality } from "./profit-quality.server";
-import { allocateProductProfit, detectProfitAlerts } from "./profit-intelligence.server";
+import prisma from "../db.server.js";
+import { reconcileRefunds } from "./refund-reconciliation.server.js";
+import { assessProfitDataQuality } from "./profit-quality.server.js";
+import { allocateProductProfit, detectProfitAlerts } from "./profit-intelligence.server.js";
 
 type Money = { amount: string; currencyCode: string };
 type GraphQLResult<T> = { data?: T; errors?: Array<{ message: string }> };
