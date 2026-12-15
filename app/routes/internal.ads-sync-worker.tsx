@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import prisma from "../db.server";
-import { syncProvider } from "../lib/ad-platforms.server";
+import prisma from "../db.server.js";
+import { syncProvider } from "../lib/ad-platforms.server.js";
 function authorized(request: Request, secret: string | undefined) { const value = request.headers.get("authorization") || ""; return !!secret && /^[a-f0-9]{64}$/i.test(secret) && value.length === 71 && value.startsWith("Bearer ") && timingSafeEqual(Buffer.from(value.slice(7)), Buffer.from(secret)); }
 export const action = async ({ request }: ActionFunctionArgs) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
