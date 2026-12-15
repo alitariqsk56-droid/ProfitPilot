@@ -1,9 +1,9 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { randomBytes } from "node:crypto";
-import { authenticate } from "../shopify.server";
-import prisma from "../db.server";
-import { ebayAuthorizationUrl } from "../lib/ebay.server";
+import { authenticate } from "../shopify.server.js";
+import prisma from "../db.server.js";
+import { ebayAuthorizationUrl } from "../lib/ebay.server.js";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
