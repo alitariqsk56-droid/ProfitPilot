@@ -27,7 +27,8 @@
     "test:load:multi-shop": "k6 run scripts/load-test-multi-shop.js",
     "test:profit-intelligence": "node --experimental-strip-types scripts/test-profit-intelligence.mjs",
     "test:session-crypto": "node scripts/test-session-crypto.mjs",
-    "test:provider-token-crypto": "node scripts/test-provider-token-crypto.mjs"
+    "test:provider-token-crypto": "node scripts/test-provider-token-crypto.mjs",
+    "test:node-token-crypto": "node scripts/test-node-token-crypto.mjs"
   },
   "type": "module",
   "engines": {
