@@ -1,0 +1,50 @@
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { Outlet, useLoaderData, useRouteError } from "react-router";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AppProvider } from "@shopify/shopify-app-react-router/react";
+
+import { authenticate } from "../shopify.server";
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  await authenticate.admin(request);
+
+  // eslint-disable-next-line no-undef
+  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+};
+
+export default function App() {
+  const { apiKey } = useLoaderData<typeof loader>();
+
+  return (
+    <AppProvider apiKey={apiKey}>
+      <s-app-nav>
+        <s-link href="/app">Profit dashboard</s-link>
+        <s-link href="/app/products">Product profitability</s-link>
+        <s-link href="/app/expenses">Expense manager</s-link>
+        <s-link href="/app/insights">AI profit manager</s-link>
+        <s-link href="/app/autopilot">Autopilot</s-link>
+        <s-link href="/app/customers">Customer intelligence</s-link>
+        <s-link href="/app/marketing">Marketing analytics</s-link>
+        <s-link href="/app/attribution">Marketing attribution</s-link>
+        <s-link href="/app/ads">Ad platform connections</s-link>
+        <s-link href="/app/woocommerce">WooCommerce analytics</s-link>
+        <s-link href="/app/ebay">eBay analytics</s-link>
+        <s-link href="/app/commerce-profit">Unified cross-channel profit</s-link>
+        <s-link href="/app/operations">Business operations center</s-link>
+        <s-link href="/app/workbench">Advanced analytics workbench</s-link>
+        <s-link href="/app/pixel">Storefront tracking</s-link>
+        <s-link href="/app/privacy">Privacy & data exports</s-link>
+      </s-app-nav>
+      <Outlet />
+    </AppProvider>
+  );
+}
+
+// Shopify needs React Router to catch some thrown responses, so that their headers are included in the response.
+export function ErrorBoundary() {
+  return boundary.error(useRouteError());
+}
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
