@@ -22,6 +22,13 @@ A dedicated branch, `javascript-backend-migration`, is used so the current `main
 5. **Runtime and jobs:** replace Node streaming/entry handling, environment access, scheduled work, and queues for the chosen deployment runtime.
 6. **Verification:** install dependencies, run build/type/lint/security checks, unit tests, OAuth/webhook tests, database migration checks, and integration/load tests before switching production.
 
+## Current additions
+
+- JavaScript crypto and server helper modules are being introduced alongside the TypeScript originals.
+- `scripts/transpile-typescript-module.mjs` provides a repeatable TypeScript-to-JavaScript transpilation step using the project's TypeScript compiler.
+- Run `npm run migrate:ebay-js` in a local checkout after installing dependencies to generate `app/lib/ebay.server.js` from the existing eBay module. This is a conversion aid, not a verification step; inspect the output and run tests before changing imports.
+- The eBay JavaScript module has not yet been generated or activated on the branch.
+
 ## Safety rules
 
 - Do not delete or overwrite the existing TypeScript backend during the migration.
