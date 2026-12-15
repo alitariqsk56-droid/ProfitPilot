@@ -61,7 +61,7 @@ async function ebayFinanceGet(connection, path) {
   return response.json();
 }
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-const dateOrNow = (v: unknown) => { const d = new Date(String(v || "")); return Number.isNaN(d.getTime()) ? new Date() : d; };
+const dateOrNow = (v) => { const d = new Date(String(v || "")); return Number.isNaN(d.getTime()) ? new Date() : d; };
 export async function syncEbayData(shop) {
   const connection = await prisma.ebayConnection.findUnique({ where: { shop } });
   if (!connection) throw new Error("Connect an eBay seller account first.");
