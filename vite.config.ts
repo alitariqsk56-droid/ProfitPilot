@@ -41,17 +41,36 @@ export default defineConfig({
     hmr: hmrConfig,
     fs: { allow: ["app", "node_modules"] },
   },
+  resolve: {
+    // Prisma 6 can otherwise resolve the legacy @prisma/client entrypoint,
+    // which expects node_modules/.prisma/client/default. This app generates
+    // the Cloudflare-compatible client into app/generated/prisma instead.
+    alias: [
+      {
+        // Also catch Prisma's explicit legacy "/default" entrypoint. If that
+        // subpath escapes this alias, the Worker tries to load
+        // node_modules/.prisma/client/default at runtime.
+        find: /^@prisma\/client(?:\/default(?:\.js)?)?$/,
+        replacement: new URL("./app/generated/prisma/client.ts", import.meta.url).pathname,
+      },
+    ],
+  },
+  // Keep Prisma package imports inside Vite's Worker bundle instead of
+  // leaving a Node-oriented package entrypoint for workerd to resolve.
+  ssr: {
+    noExternal: ["@prisma/client"],
+  },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     reactRouter(),
     tsconfigPaths(),
   ],
-  // Prisma generates its runtime entry under node_modules/.prisma.
-  // Bundle the client into the Worker SSR build so Vite does not leave
-  // the generated .prisma/client import for the Worker runtime to resolve.
-  ssr: {
-    noExternal: ["@prisma/client"],
-  },
   build: { assetsInlineLimit: 0 },
-  optimizeDeps: { include: ["@shopify/app-bridge-react"] },
+  optimizeDeps: {
+    include: ["@shopify/app-bridge-react"],
+    // The app uses the generated Cloudflare Prisma client via the alias above.
+    // Do not let Vite pre-bundle the legacy @prisma/client package entrypoint,
+    // which imports the Node-only .prisma/client/default module.
+    exclude: ["@prisma/client"],
+  },
 }) satisfies UserConfig;
