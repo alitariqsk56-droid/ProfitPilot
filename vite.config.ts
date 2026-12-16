@@ -47,10 +47,18 @@ export default defineConfig({
     // the Cloudflare-compatible client into app/generated/prisma instead.
     alias: [
       {
-        find: /^@prisma\/client$/,
+        // Also catch Prisma's explicit legacy "/default" entrypoint. If that
+        // subpath escapes this alias, the Worker tries to load
+        // node_modules/.prisma/client/default at runtime.
+        find: /^@prisma\/client(?:\/default(?:\.js)?)?$/,
         replacement: new URL("./app/generated/prisma/client.ts", import.meta.url).pathname,
       },
     ],
+  },
+  // Keep Prisma package imports inside Vite's Worker bundle instead of
+  // leaving a Node-oriented package entrypoint for workerd to resolve.
+  ssr: {
+    noExternal: ["@prisma/client"],
   },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" } }),
