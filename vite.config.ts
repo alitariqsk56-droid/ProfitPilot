@@ -47,7 +47,7 @@ export default defineConfig({
     // the Cloudflare-compatible client into app/generated/prisma instead.
     alias: [
       {
-        find: /^@prisma\\/client$/,
+        find: /^@prisma\/client$/,
         replacement: new URL("./app/generated/prisma/client.ts", import.meta.url).pathname,
       },
     ],
