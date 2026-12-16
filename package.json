@@ -2,7 +2,7 @@
   "name": "profitpilot",
   "private": true,
   "scripts": {
-    "build": "react-router build",
+    "build": "prisma generate && react-router build",
     "dev": "react-router dev",
     "shopify:dev": "shopify app dev",
     "config:link": "shopify app config link",
