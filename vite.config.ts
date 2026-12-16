@@ -46,6 +46,12 @@ export default defineConfig({
     reactRouter(),
     tsconfigPaths(),
   ],
+  // Prisma generates its runtime entry under node_modules/.prisma.
+  // Bundle the client into the Worker SSR build so Vite does not leave
+  // the generated .prisma/client import for the Worker runtime to resolve.
+  ssr: {
+    noExternal: ["@prisma/client"],
+  },
   build: { assetsInlineLimit: 0 },
   optimizeDeps: { include: ["@shopify/app-bridge-react"] },
 }) satisfies UserConfig;
