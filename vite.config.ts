@@ -58,5 +58,11 @@ export default defineConfig({
     tsconfigPaths(),
   ],
   build: { assetsInlineLimit: 0 },
-  optimizeDeps: { include: ["@shopify/app-bridge-react"] },
+  optimizeDeps: {
+    include: ["@shopify/app-bridge-react"],
+    // The app uses the generated Cloudflare Prisma client via the alias above.
+    // Do not let Vite pre-bundle the legacy @prisma/client package entrypoint,
+    // which imports the Node-only .prisma/client/default module.
+    exclude: ["@prisma/client"],
+  },
 }) satisfies UserConfig;
