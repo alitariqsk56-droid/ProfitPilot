@@ -1,9 +1,9 @@
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { authenticate } from "../shopify.server";
-import prisma from "../db.server";
-import { disconnectEbay, syncEbayData } from "../lib/ebay.server";
+import { authenticate } from "../shopify.server.js";
+import prisma from "../db.server.js";
+import { disconnectEbay, syncEbayData } from "../lib/ebay.server.js";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);

@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
-import prisma from "../db.server";
-import { exchangeEbayCode, saveEbayConnection } from "../lib/ebay.server";
+import prisma from "../db.server.js";
+import { exchangeEbayCode, saveEbayConnection } from "../lib/ebay.server.js";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);

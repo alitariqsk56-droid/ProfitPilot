@@ -29,3 +29,8 @@ database.sqlite
 
 # Local multi-shop load-test credentials
 shops.json
+
+# Cloudflare Workers local state
+.wrangler/
+.dev.vars*
+worker-configuration.d.ts
