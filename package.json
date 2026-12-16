@@ -58,7 +58,8 @@
     "react-dom": "^18.3.1",
     "react-router": "7.18.2",
     "vite-tsconfig-paths": "^6.0.4",
-    "@sfpy/node-core": "^0.3.7"
+    "@sfpy/node-core": "^0.3.7",
+    "@prisma/adapter-neon": "^6.19.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.2",
