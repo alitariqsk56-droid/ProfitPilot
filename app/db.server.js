@@ -1,4 +1,5 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "../generated/client/client";
+import { PrismaNeon } from "@prisma/adapter-neon";
 import { decryptSecret, encryptSecret } from "./lib/server/crypto.js";
 
 function getEncryptionSecret() {
@@ -36,8 +37,11 @@ async function mapSessionResult(result) {
   return result;
 }
 
-const createClient = () =>
-  new PrismaClient().$extends({
+const createClient = () => {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("DATABASE_URL is not configured.");
+  const adapter = new PrismaNeon({ connectionString });
+  return new PrismaClient({ adapter }).$extends({
     query: {
       session: {
         async $allOperations({ args, query, operation }) {
@@ -58,6 +62,7 @@ const createClient = () =>
       },
     },
   });
+};
 
 const prismaGlobal = globalThis;
 const prisma = prismaGlobal.__profitPilotPrisma ?? createClient();
