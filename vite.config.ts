@@ -41,6 +41,17 @@ export default defineConfig({
     hmr: hmrConfig,
     fs: { allow: ["app", "node_modules"] },
   },
+  resolve: {
+    // Prisma 6 can otherwise resolve the legacy @prisma/client entrypoint,
+    // which expects node_modules/.prisma/client/default. This app generates
+    // the Cloudflare-compatible client into app/generated/prisma instead.
+    alias: [
+      {
+        find: /^@prisma\\/client$/,
+        replacement: new URL("./app/generated/prisma/client.ts", import.meta.url).pathname,
+      },
+    ],
+  },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     reactRouter(),
