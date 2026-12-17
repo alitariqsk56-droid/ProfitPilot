@@ -106,7 +106,7 @@ This source package has not yet been connected to a live Shopify development sto
 
 Stage B adds a Customer Intelligence page with unique buyers, first-time versus repeat buyers (using Shopify's lifetime order count), repeat-customer rate, average order value, and average lifetime spend (using Shopify customer amountSpent). Guest checkouts are counted separately. The report has a 10,000-order safety ceiling.
 
-It also adds a Marketing Analytics page and a `MarketingSpend` table for manually recorded spend by Meta, Google, TikTok, Pinterest, influencer, affiliate, and other channels. This supports channel spend reporting only. It does not claim campaign-level ROAS, conversion attribution, or ad-platform synchronization.
+It also adds a Marketing Analytics page and a `MarketingSpend` table for manually recorded spend by Meta, Google, Pinterest, influencer, affiliate, and other channels. This supports channel spend reporting only. It does not claim campaign-level ROAS, conversion attribution, or ad-platform synchronization.
 
 After updating, run `npm run setup` to apply the new Prisma migration, then deploy the Shopify app. Customer analytics requests the `read_customers` scope in addition to order access. Reauthorize/reinstall the app after deploying the scope change. Shopify may require additional protected customer data approval depending on the customer fields and app distribution; this implementation avoids reading customer names, emails, phone numbers, and addresses.
 
@@ -120,12 +120,12 @@ Add consistent parameters to paid campaign destination URLs, for example:
 
 `?utm_source=meta&utm_medium=paid_social&utm_campaign=spring_sale`
 
-Use the same campaign name in **Marketing Analytics** when recording spend. Supported source classifications include Meta/Facebook/Instagram, Google, TikTok, Pinterest, email, affiliate, and other identified referrers. Orders without UTM or referrer data are kept in an Unattributed group rather than guessed.
+Use the same campaign name in **Marketing Analytics** when recording spend. Supported source classifications include Meta/Facebook/Instagram, Google, Pinterest, email, affiliate, and other identified referrers. Orders without UTM or referrer data are kept in an Unattributed group rather than guessed.
 
 ### Important limitations
 
 - This is landing-page / UTM attribution, not a multi-touch attribution model.
-- Spend still needs to be entered manually. Meta, Google, and TikTok OAuth/API connections are not enabled by this release; they require each provider's app registration, review where applicable, and merchant authorization.
+- Spend still needs to be entered manually. Meta and Google OAuth/API connections are not enabled by this release; they require each provider's app registration, review where applicable, and merchant authorization.
 - Campaign ROAS is indicative and depends on consistent campaign naming. It is not the same as platform-reported ROAS or incremental lift.
 - Revenue uses Shopify's current order total and can reflect later refunds/adjustments; use the profit dashboard's refund reconciliation for net-profit analysis.
 - Large stores are capped at 10,000 orders per report request to protect app response time.
@@ -137,21 +137,21 @@ No new database migration is required for this Stage C update. Deploy the app wi
 
 ## Stage D — advertising platform connections and spend imports
 
-This release adds OAuth connection entry points for Meta Ads, Google Ads and TikTok Ads; encrypted-at-rest OAuth tokens (AES-256-GCM); account ID selection; a manual sync action; daily campaign spend upserts; and imported spend in the attribution report.
+This release adds OAuth connection entry points for Meta Ads and Google Ads; encrypted-at-rest OAuth tokens (AES-256-GCM); account ID selection; a manual sync action; daily campaign spend upserts; and imported spend in the attribution report.
 
 ### Required environment variables
 
 - `ADS_TOKEN_ENCRYPTION_KEY`: exactly 64 hexadecimal characters (32 random bytes). Generate with `openssl rand -hex 32`.
 - `META_CLIENT_ID`, `META_CLIENT_SECRET`; optional `META_GRAPH_VERSION` (defaults to v27.0).
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN`; optional `GOOGLE_ADS_API_VERSION` (defaults to v23).
-- `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`.
+- (No TikTok credentials are required.)
 - `SHOPIFY_APP_URL`: public HTTPS app base URL, used to construct provider callback URLs.
 
-Register these exact callback URLs in each provider's developer console: `/auth/ads/meta/callback`, `/auth/ads/google/callback`, `/auth/ads/tiktok/callback`. The provider authorization/start URLs are `/auth/ads/meta/start`, `/auth/ads/google/start`, `/auth/ads/tiktok/start`.
+Register these exact callback URLs in each provider's developer console: `/auth/ads/meta/callback` and `/auth/ads/google/callback`. The provider authorization/start URLs are `/auth/ads/meta/start` and `/auth/ads/google/start`.
 
 ### Provider approvals and limitations
 
-Meta requires a Meta developer app and suitable Marketing API permissions (including `ads_read`), with app review/advanced access as applicable. See https://developers.facebook.com/docs/marketing-api/insights/. Google Ads requires OAuth consent configuration, Google Ads API enabled, and a Google Ads developer token; Google documents both OAuth and developer-token requirements at https://developers.google.com/google-ads/api/rest/auth and https://developers.google.com/google-ads/api/docs/oauth/overview. TikTok requires a TikTok for Business developer app and advertiser authorization; see https://business-api.tiktok.com/gateway/docs/. Provider approval is not supplied by this source code.
+Meta requires a Meta developer app and suitable Marketing API permissions (including `ads_read`), with app review/advanced access as applicable. See https://developers.facebook.com/docs/marketing-api/insights/. Google Ads requires OAuth consent configuration, Google Ads API enabled, and a Google Ads developer token; Google documents both OAuth and developer-token requirements at https://developers.google.com/google-ads/api/rest/auth and https://developers.google.com/google-ads/api/docs/oauth/overview. Provider approval is not supplied by this source code.
 
 The OAuth callback currently saves a default connection record; after connecting, the merchant must enter the provider ad-account/advertiser ID in the Ads Connections page. Account discovery and multi-account selection are not yet implemented. Provider API versions, account permissions, TikTok response shape and Google Ads developer-token access level must be validated using approved developer accounts. Meta long-lived token exchange/refresh and TikTok refresh-token rotation are not automated in this iteration; reconnect if a provider token expires. Google refresh is implemented. Sync imports a rolling 30-day window on demand; configure a scheduler to call an authenticated sync endpoint only after adding a secure scheduled-worker route. Do not expose tokens to the browser.
 
@@ -225,14 +225,6 @@ A live development-store test cannot be completed from source code alone: it req
 
 The dashboard now displays a source-data coverage panel alongside estimated profit. It reports the share of sold/non-restocked units with known Shopify unit costs, incomplete refund status, expense-entry coverage, and reporting-limit warnings. It deliberately does not present this as an accounting accuracy score: manually unentered costs, taxes, duties, inventory adjustments and timing differences can still affect actual profit. The helper is covered by `npm run test:profit-quality`.
 
-## TikTok Shop analytics module
-
-The application now includes a native `/app/tiktok-shop` section and PostgreSQL tables for seller connections, normalized seller orders, and products. It is deliberately separate from the existing TikTok Ads integration: Ads reports campaign spend; TikTok Shop seller APIs provide orders, products, creator attribution and settlement data.
-
-The dashboard is data-backed and will display financial summaries only from imported seller records. It does not seed or present the upstream Kimkioo demo dataset as merchant financial data. The upstream repository (Kimkioo/tiktok-shop-analytics, MIT-licensed) was used as a reference for analytics requirements: overview KPIs, trend/attribution, creator/merchant performance and SQL-based analysis. Its Streamlit UI, SQLite database and OpenAI-dependent chat agent were not embedded in this React Router app.
-
-**Not yet complete:** TikTok Shop developer-app registration, seller OAuth/authorization, token refresh, approved API scopes, paginated order/product/settlement synchronization, and live API verification. The new UI and schema are the integration foundation, not a claim that live TikTok Shop sync is already operational.
-
 ## 500-concurrent-user performance work (Cloudflare readiness)
 
 This revision adds a per-shop/per-range PostgreSQL profit snapshot cache with a 60-second freshness window and a database refresh lease. It prevents repeat page views for the same shop from independently paginating Shopify's full order history. While a refresh is running, users receive the last complete snapshot; a first-ever cold cache is single-flight and briefly waits for its first calculation. Apply the new `DashboardSnapshotCache` migration with `npm run setup`.
@@ -245,50 +237,6 @@ The profit dashboard uses a per-shop/per-range 60-second snapshot cache with sta
 
 **Important:** this revision is not a Cloudflare Workers deployment. The current server entry, Shopify adapter/session storage, Prisma client, and multiple crypto modules still rely on Node runtime APIs. See `CLOUDFLARE_500_USER_READINESS.md` for the blockers and acceptance test. Do not claim 500 concurrent users are supported until the Worker migration (if selected) and real multi-shop load tests pass.
 
-
-## Advanced TikTok Shop analytics update
-
-See [ADVANCED_ANALYTICS_IMPLEMENTATION.md](./ADVANCED_ANALYTICS_IMPLEMENTATION.md) for the new seller authorization, data models, setup requirements, feature status, and production validation checklist.
-
-
-## OverSeek upstream reference
-
-The original OverSeek repository is a separate MIT-licensed WooCommerce operations platform. This project now starts a native WooCommerce connector in the existing Shopify workspace instead of launching a separate OverSeek login. The installer notes under `integrations/overseek/` are retained as an optional upstream reference only.
-
-
-## Unified commerce channel: WooCommerce (initial integration)
-
-WooCommerce is now available inside the same authenticated Shopify app at `/app/woocommerce`. It uses a read-only WooCommerce REST API key, verifies the store connection, encrypts the consumer key and secret with `APP_ENCRYPTION_KEY` (AES-256-GCM), and imports up to 500 recent orders and 500 products per manual sync into this app's PostgreSQL/Prisma data store. The WooCommerce connection is scoped to the authenticated Shopify merchant workspace.
-
-To connect: create a WooCommerce REST API key in WordPress Admin → WooCommerce → Settings → Advanced → REST API with **Read** permission; enter the HTTPS store URL, consumer key and consumer secret in the WooCommerce page; then click Sync store data. Never paste API credentials into support tickets or commit them to Git.
-
-**Important integration boundary:** this is the first native WooCommerce connector and unified navigation, not a complete port of the OverSeek repository. The current page shows imported WooCommerce orders/products and a basic financial snapshot. Shared cross-platform customer identity, combined Shopify + WooCommerce profitability, inventory write operations, abandoned-cart recovery, shipping workflows, inbox, email marketing, SEO, AI manager, team permissions and OverSeek's full reporting suite are not yet ported. Shopify and TikTok Shop modules remain as they were. OverSeek is MIT licensed; if source files are later copied, retain its LICENSE and copyright notices.
-
-After pulling this update, run `npm run setup` to apply the new Prisma schema and migration, then run `npm run typecheck` and `npm run build`. Configure a persistent PostgreSQL database and a strong 32-byte hex `APP_ENCRYPTION_KEY` in production. This connector has not been validated against a live WooCommerce store in this environment.
-
-
-## eBay integration workspace (bundled, not yet connected)
-
-The source of `Mehmood60/seller-operations-platform` is included at
-`integrations/ebay-seller-operations-platform/`. It contains a separate Next.js
-frontend and PHP backend with eBay OAuth, order/listing sync, PDF reporting and
-AI-assisted listing tools. This is an isolated source bundle only: the main app
-does not yet share its authentication, database, routes or runtime. See
-`EBAY_INTEGRATION_STATUS.md` before deployment.
-
-
-## eBay channel integration
-
-An initial eBay Sell API integration is included in the main React Router app at `/app/ebay`. It uses the same Shopify merchant workspace and Prisma/PostgreSQL database. Configure the eBay OAuth variables in `.env.example`, apply the Prisma migration, then test with an eBay sandbox seller before enabling production. See `EBAY_INTEGRATION_STATUS.md` for implemented scope and remaining limitations.
-
-
-## Business operations center (2026-12-10)
-
-The embedded `/app/operations` workspace adds tenant-scoped operational records for suppliers, draft purchase orders, manual marketplace payout reconciliation, inventory adjustment audit notes, and manually entered competitor-price observations. It also summarizes imported WooCommerce/eBay order and refund snapshots, highlights low-stock imported listings, and emits transparent rule-based operational alerts. The Shopify integration remains available in the existing Profit Dashboard.
-
-**Important boundaries:** purchase orders are drafts only and are not transmitted to suppliers; inventory adjustments are audit records and do not write stock back to marketplaces; payout reconciliation is manual and does not connect bank feeds or automatically import settlement statements; competitor prices are manually entered and are not scraped; cash-flow run-rate is a directional gross-sales estimate for imported WooCommerce/eBay orders only; AI diagnosis, hourly AI reports, automated actions, line-level landed-cost allocation, full returns reason analytics, and cross-channel inventory synchronization are not enabled by this module. All amounts remain in source currency and must not be summed across currencies.
-
-Apply the new `20261210060000_business_operations_center` Prisma migration before deploying. The TikTok Shop seller module is intentionally removed from the customer-facing app navigation for now; its source and database models are retained for possible later reactivation.
 
 ## Meta Ads — ad-level performance
 The Advertising connections page now imports Meta Insights at both campaign and ad level for a rolling 30-day window. The ad-level report stores daily spend, impressions, clicks, link clicks, CTR, CPC, CPM, Meta-attributed purchases, purchase value and purchase ROAS, and ranks ads by reported purchase value / spend. Run the included Prisma migration before deploying this version. Configure `META_CLIENT_ID`, `META_CLIENT_SECRET`, `ADS_TOKEN_ENCRYPTION_KEY`, and a valid Meta Marketing API app with `ads_read`; merchants must authorize the app and enter their Meta ad-account ID (typically `act_...`). Meta-reported purchase attribution is not the same as reconciled store revenue or net profit. Do not describe it as profit until joined to store orders, refunds and product/fulfilment costs. API availability and fields depend on Meta app access, account permissions and API version.
