@@ -14,7 +14,7 @@ export function providerConfig(provider) {
 }
 export async function syncProvider(connection) {
  const token=decryptToken(connection.accessTokenEncrypted); const from=new Date(); from.setDate(from.getDate()-30); const since=from.toISOString().slice(0,10); const until=new Date().toISOString().slice(0,10);
- let records=[]; let creativeRecords=[];
+ let records=[];
  if(connection.provider==="meta") {
   const version=process.env.META_GRAPH_VERSION||"v27.0"; const account=connection.externalAccountId;
   if(!account) throw new Error("Select a Meta ad account before syncing.");
@@ -38,18 +38,9 @@ export async function syncProvider(connection) {
   const r=await fetch(`https://googleads.googleapis.com/${process.env.GOOGLE_ADS_API_VERSION||"v23"}/customers/${customer}/googleAds:searchStream`,{method:"POST",headers:{authorization:`Bearer ${tj.access_token}`,"developer-token":developer,"content-type":"application/json"},body:JSON.stringify({query})}); const j=await r.json(); if(!r.ok) throw new Error(JSON.stringify(j.error||j));
   for(const batch of Array.isArray(j)?j:[]) for(const x of batch.results||[]) records.push({provider:"google",accountId:customer,campaignId:x.campaign.id,campaignName:x.campaign.name,date:x.segments.date,amount:Number(x.metrics.costMicros)/1e6,currency:connection.currency||"USD",impressions:Number(x.metrics.impressions),clicks:Number(x.metrics.clicks)});
   await prisma.adPlatformConnection.update({where:{id:connection.id},data:{accessTokenEncrypted:encryptToken(tj.access_token),tokenExpiresAt:new Date(Date.now()+Number(tj.expires_in||3600)*1000)}});
- } else if(connection.provider==="tiktok") {
-  const account=connection.externalAccountId; if(!account) throw new Error("Select a TikTok advertiser account before syncing.");
-  const url="https://business-api.tiktok.com/open_api/v1.3/report/integrated/get/";
-  const r=await fetch(`${url}?advertiser_id=${encodeURIComponent(account)}&service_type=AUCTION&report_type=BASIC&data_level=AUCTION_CAMPAIGN&dimensions=${encodeURIComponent(JSON.stringify(["campaign_id","stat_time_day"]))}&metrics=${encodeURIComponent(JSON.stringify(["campaign_name","spend","impressions","clicks"]))}&start_date=${since}&end_date=${until}&page=1&page_size=1000`,{headers:{"Access-Token":token}}); const j=await r.json(); if(!r.ok||j.code!==0) throw new Error(j.message||`TikTok API ${r.status}`);
-  records=(j.data?.list||[]).map((x)=>({provider:"tiktok",accountId:account,campaignId:x.dimensions?.campaign_id,campaignName:x.metrics?.campaign_name||x.dimensions?.campaign_id,date:String(x.dimensions?.stat_time_day).slice(0,10),amount:Number(x.metrics?.spend||0),currency:connection.currency||"USD",impressions:Number(x.metrics?.impressions||0),clicks:Number(x.metrics?.clicks||0)}));
-  try {
-   const creativeUrl=`${url}?advertiser_id=${encodeURIComponent(account)}&service_type=AUCTION&report_type=BASIC&data_level=AUCTION_AD&dimensions=${encodeURIComponent(JSON.stringify(["ad_id","stat_time_day"]))}&metrics=${encodeURIComponent(JSON.stringify(["ad_name","creative_id","video_id","spend","impressions","clicks","conversion","total_purchase_value"]))}&start_date=${since}&end_date=${until}&page=1&page_size=1000`;
-   const cr=await fetch(creativeUrl,{headers:{"Access-Token":token}}); const cj=await cr.json();
-   if(cr.ok&&cj.code===0) creativeRecords=(cj.data?.list||[]).map((x)=>({adId:String(x.dimensions?.ad_id||""),creativeId:x.metrics?.creative_id?String(x.metrics.creative_id):null,creativeName:String(x.metrics?.ad_name||x.dimensions?.ad_id||""),videoId:x.metrics?.video_id?String(x.metrics.video_id):null,date:String(x.dimensions?.stat_time_day||"").slice(0,10),spend:Number(x.metrics?.spend||0),impressions:Number(x.metrics?.impressions||0),clicks:Number(x.metrics?.clicks||0),conversions:Number(x.metrics?.conversion||0),attributedGmv:Number(x.metrics?.total_purchase_value||0)}));
-  } catch { /* Preserve campaign spend sync if ad-level creative reporting is not available to this advertiser. */ }
+
  }
  for(const x of records){if(!x.campaignId||!x.date||!Number.isFinite(x.amount))continue; await prisma.adSpendDaily.upsert({where:{shop_provider_externalAccountId_campaignId_spendDate:{shop:connection.shop,provider:connection.provider,externalAccountId:String(x.accountId||connection.externalAccountId),campaignId:String(x.campaignId),spendDate:new Date(`${x.date}T12:00:00.000Z`)}},create:{shop:connection.shop,provider:connection.provider,externalAccountId:String(x.accountId||connection.externalAccountId),campaignId:String(x.campaignId),campaignName:String(x.campaignName||x.campaignId),spendDate:new Date(`${x.date}T12:00:00.000Z`),spend:x.amount,currency:x.currency||"USD",impressions:x.impressions??null,clicks:x.clicks??null},update:{campaignName:String(x.campaignName||x.campaignId),spend:x.amount,currency:x.currency||"USD",impressions:x.impressions??null,clicks:x.clicks??null,syncedAt:new Date()}}); }
- if(connection.provider==="tiktok") for(const x of creativeRecords){if(!x.adId||!x.date)continue;await prisma.tikTokAdCreativeDaily.upsert({where:{shop_advertiserId_adId_spendDate:{shop:connection.shop,advertiserId:String(connection.externalAccountId),adId:x.adId,spendDate:new Date(`${x.date}T12:00:00.000Z`)}},create:{shop:connection.shop,advertiserId:String(connection.externalAccountId),adId:x.adId,creativeId:x.creativeId,creativeName:x.creativeName,videoId:x.videoId,spendDate:new Date(`${x.date}T12:00:00.000Z`),spend:x.spend,impressions:x.impressions,clicks:x.clicks,conversions:x.conversions,attributedGmv:x.attributedGmv,currency:connection.currency||"USD"},update:{creativeId:x.creativeId,creativeName:x.creativeName,videoId:x.videoId,spend:x.spend,impressions:x.impressions,clicks:x.clicks,conversions:x.conversions,attributedGmv:x.attributedGmv,syncedAt:new Date()}});}
+
  await prisma.adPlatformConnection.update({where:{id:connection.id},data:{lastSyncedAt:new Date(),lastError:null,status:"connected"}}); return records.length;
 }
