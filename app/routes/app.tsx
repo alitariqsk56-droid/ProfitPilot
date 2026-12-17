@@ -27,9 +27,6 @@ export default function App() {
         <s-link href="/app/marketing">Marketing analytics</s-link>
         <s-link href="/app/attribution">Marketing attribution</s-link>
         <s-link href="/app/ads">Ad platform connections</s-link>
-        <s-link href="/app/woocommerce">WooCommerce analytics</s-link>
-        <s-link href="/app/ebay">eBay analytics</s-link>
-        <s-link href="/app/commerce-profit">Unified cross-channel profit</s-link>
         <s-link href="/app/operations">Business operations center</s-link>
         <s-link href="/app/workbench">Advanced analytics workbench</s-link>
         <s-link href="/app/pixel">Storefront tracking</s-link>
